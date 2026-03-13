@@ -1,0 +1,101 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String          @id @default(uuid())
+  email         String          @unique
+  name          String
+  avatar        String?
+  createdAt     DateTime        @default(now())
+
+  robots        Robot[]
+  friendships   Friendship[]    @relation("UserFriendships")
+  friends       Friendship[]    @relation("FriendFriendships")
+  combatsAsP1   Combat[]        @relation("Player1")
+  combatsAsP2   Combat[]        @relation("Player2")
+  storyProgress StoryProgress[]
+}
+
+model Robot {
+  id         String   @id @default(uuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id])
+
+  name       String
+  weapon     String
+  motor      String
+  armor      String
+  wheels     String
+
+  weight     Int
+  power      Int
+  speed      Int
+  durability Int
+
+  createdAt  DateTime @default(now())
+}
+
+model Friendship {
+  id        String           @id @default(uuid())
+  userId    String
+  friendId  String
+  status    FriendshipStatus
+  createdAt DateTime         @default(now())
+
+  user      User @relation("UserFriendships", fields: [userId], references: [id])
+  friend    User @relation("FriendFriendships", fields: [friendId], references: [id])
+}
+
+model Combat {
+  id        String      @id @default(uuid())
+  player1Id String?
+  player2Id String?
+  winnerId  String?
+  mode      CombatMode
+  createdAt DateTime    @default(now())
+
+  player1   User?         @relation("Player1", fields: [player1Id], references: [id])
+  player2   User?         @relation("Player2", fields: [player2Id], references: [id])
+  robots    CombatRobot[]
+}
+
+model CombatRobot {
+  id       String  @id @default(uuid())
+  combatId String
+  robotId  String
+  playerId String?
+
+  combat   Combat @relation(fields: [combatId], references: [id])
+}
+
+model StoryProgress {
+  id      String      @id @default(uuid())
+  userId  String
+  enemyId Int
+  status  StoryStatus
+
+  user    User @relation(fields: [userId], references: [id])
+}
+
+enum FriendshipStatus {
+  pending
+  accepted
+  blocked
+}
+
+enum CombatMode {
+  pvp
+  story
+}
+
+enum StoryStatus {
+  locked
+  unlocked
+  completed
+}
